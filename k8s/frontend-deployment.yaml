@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: desc-portal
+  labels:
+    app: frontend
+    tier: web
+spec:
+  replicas: 2   # Nginx is stateless; 2 replicas suffice. Scale manually if needed.
+  selector:
+    matchLabels:
+      app: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: web
+    spec:
+      # Same anti-affinity pattern as backend – Nginx replicas on separate nodes
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key:      app
+                    operator: In
+                    values:   [frontend]
+              topologyKey: kubernetes.io/hostname
+
+      terminationGracePeriodSeconds: 10
+
+      containers:
+        - name: frontend
+          image: ghcr.io/desc-mardan/citizen-portal-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            - name: BACKEND_HOST
+              value: backend    # resolves via ClusterIP Service DNS
+
+          resources:
+            requests:
+              cpu:    "50m"
+              memory: "64Mi"
+            limits:
+              cpu:    "200m"
+              memory: "128Mi"
+
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds:       15
+            failureThreshold:    3
+            timeoutSeconds:      3
+
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds:       5
+            failureThreshold:    3
+            timeoutSeconds:      2

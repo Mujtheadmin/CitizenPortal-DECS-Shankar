@@ -1,0 +1,90 @@
+version: "3.9"
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  portal-net:
+    driver: bridge
+
+# ── Persistent volumes ────────────────────────────────────────────────────────
+volumes:
+  postgres-data:
+  static-files:
+
+# ── Services ──────────────────────────────────────────────────────────────────
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    container_name: desc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       desc_portal
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - portal-net
+    healthcheck:
+      test:     ["CMD-SHELL", "pg_isready -U postgres -d desc_portal"]
+      interval: 5s
+      timeout:  5s
+      retries:  10
+
+  # ── Django Backend ────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: desc-backend
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE:  portal.settings
+      DJANGO_SECRET_KEY:       dev-secret-key-change-in-production
+      DJANGO_DEBUG:            "True"
+      DJANGO_ALLOWED_HOSTS:    "*"
+      DB_ENGINE:               django.db.backends.postgresql
+      DB_NAME:                 desc_portal
+      DB_USER:                 postgres
+      DB_PASSWORD:             postgres
+      DB_HOST:                 db
+      DB_PORT:                 "5432"
+      CORS_ALLOWED_ORIGINS:    "http://localhost,http://localhost:8080,http://frontend"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - static-files:/app/staticfiles
+    networks:
+      - portal-net
+    healthcheck:
+      # FIXED: Route updated from /api/v1/health/ to /health/ to match urls.py directly
+      test:     ["CMD-SHELL", "wget -qO- http://localhost:8000/health/ | grep -q ok"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+    # FIXED: Command block consolidated into a valid shell execution string
+    command: sh -c "python manage.py migrate --settings=portal.settings && gunicorn --bind 0.0.0.0:8000 --workers 3 --threads 2 --timeout 120 --access-logfile - --error-logfile - portal.wsgi:application"
+
+  # ── Nginx Frontend ────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: desc-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      BACKEND_HOST: backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - portal-net
+    healthcheck:
+      test:     ["CMD-SHELL", "wget -qO- http://localhost/healthz | grep -q ok"]
+      interval: 10s
+      timeout:  5s
+      retries:  5

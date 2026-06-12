@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DESC Citizen Portal – Mardan</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-icon">🏛️</span>
+        <span class="brand-name">DESC Digital Innovation Center</span>
+      </div>
+      <nav>
+        <a href="#services">Services</a>
+        <a href="#auth-section">Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <h1>Welcome to the Citizen Portal</h1>
+        <p class="subtitle">Mardan Division – Streamlined Government Services at Your Fingertips</p>
+        <div class="hero-badges">
+          <span class="badge green">🟢 System Operational</span>
+          <span class="badge blue">99.99% Uptime SLA</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section id="services" class="services">
+      <div class="container">
+        <h2>Available Services</h2>
+        <div class="services-grid">
+          <div class="service-card">
+            <div class="service-icon">📋</div>
+            <h3>Report a Grievance</h3>
+            <p>Submit complaints regarding public services, infrastructure, or civic issues directly to the concerned department.</p>
+            <button class="btn btn-primary" onclick="openService('grievance')">File Grievance</button>
+          </div>
+          <div class="service-card">
+            <div class="service-icon">📄</div>
+            <h3>Apply for Domicile</h3>
+            <p>Apply online for a domicile certificate. Upload required documents and track application status in real time.</p>
+            <button class="btn btn-primary" onclick="openService('domicile')">Apply Now</button>
+          </div>
+          <div class="service-card">
+            <div class="service-icon">🪪</div>
+            <h3>Verify CNIC</h3>
+            <p>Instantly verify a CNIC number for authenticity using the national database integration service.</p>
+            <button class="btn btn-primary" onclick="openService('cnic')">Verify CNIC</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth -->
+    <section id="auth-section" class="auth-section">
+      <div class="container auth-container">
+        <!-- Tab switcher -->
+        <div class="auth-tabs">
+          <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Login</button>
+          <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="form-login" class="auth-form active">
+          <h2>Citizen Login</h2>
+          <div id="login-message" class="form-message"></div>
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input type="text" id="login-username" placeholder="Enter your username" />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password" />
+          </div>
+          <button class="btn btn-primary full-width" onclick="handleLogin()">Login</button>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="form-signup" class="auth-form">
+          <h2>Create Account</h2>
+          <div id="signup-message" class="form-message"></div>
+          <div class="form-group">
+            <label for="signup-username">Username</label>
+            <input type="text" id="signup-username" placeholder="Choose a username" />
+          </div>
+          <div class="form-group">
+            <label for="signup-email">Email</label>
+            <input type="email" id="signup-email" placeholder="your@email.com" />
+          </div>
+          <div class="form-group">
+            <label for="signup-password">Password</label>
+            <input type="password" id="signup-password" placeholder="Min 8 characters" />
+          </div>
+          <button class="btn btn-primary full-width" onclick="handleSignup()">Create Account</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Load Test Section -->
+    <section class="load-section">
+      <div class="container">
+        <h2>⚡ Auto-Scaling Demo</h2>
+        <p>Click the button below to trigger a CPU-intensive computation on the backend. Watch container CPU spike to ~90% and observe Kubernetes HPA scale out new replicas automatically.</p>
+        <div class="load-controls">
+          <button class="btn btn-danger" id="load-btn" onclick="simulateLoad()">
+            🚀 Simulate High Traffic Load
+          </button>
+          <button class="btn btn-outline" onclick="clearLoadResults()">Clear</button>
+        </div>
+        <div id="load-results" class="load-results"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>DESC Digital Innovation Center, Mardan &nbsp;|&nbsp; Tender Ref: DESC-MRD-2026-CNC-088</p>
+      <p class="footer-small">This portal is a PoC deployment for cloud-native infrastructure evaluation.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

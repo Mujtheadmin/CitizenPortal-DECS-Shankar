@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: desc-citizen-portal
+  namespace: argocd         # ArgoCD watches its own namespace for Application CRDs
+  
+  # Cascade deletion: removing this Application also removes all Kubernetes
+  # resources it manages – safe for controlled decommissioning.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # ── Source: GitOps repo ───────────────────────────────────────────────────
+  # ArgoCD continuously polls this repo. The CI pipeline commits updated
+  # image tags to k8s/*.yaml; ArgoCD detects the diff and rolls it out.
+  source:
+    repoURL:        https://github.com
+    targetRevision: main
+    path:           k8s          # folder containing all Kubernetes YAML manifests
+
+  # ── Destination: Kubernetes cluster ──────────────────────────────────────
+  destination:
+    server:    https://default.svc   # in-cluster (ArgoCD is inside the same cluster)
+    namespace: desc-portal
+
+  # ── Sync policy ───────────────────────────────────────────────────────────
+  syncPolicy:
+    automated:
+      # prune: true → ArgoCD removes k8s resources that are no longer in Git.
+      # This prevents orphaned ConfigMaps/Deployments from piling up after
+      # features are removed.
+      prune: true
+      
+      # selfHeal: true → ArgoCD OVERRIDES any manual kubectl changes made
+      # directly to the live cluster (configuration drift).
+      # This enforces Git as the single source of truth and satisfies the
+      # RFP requirement for self-healing infrastructure.
+      selfHeal: true
+      
+    # Retries protect against transient API server blips during peak rollouts.
+    retry:
+      limit: 5
+      backoff:
+        duration:    5s
+        factor:      2
+        maxDuration: 3m
+        
+    syncOptions:
+      # Create the namespace if it doesn't exist yet
+      - CreateNamespace=true
+
+      # Apply manifests server-side (avoids annotation size limits on large CRDs)
+      - ServerSideApply=true
+
+      # PrunePropagationPolicy: background → resources are deleted asynchronously,
+      # preventing sync timeouts on large deployments
+      - PrunePropagationPolicy=background

@@ -1,0 +1,70 @@
+# ── Backend ClusterIP Service ─────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: desc-portal
+  labels:
+    app: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name:       http
+      port:       8000
+      targetPort: 8000
+      protocol:   TCP
+
+---
+
+# ── Frontend ClusterIP Service ────────────────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: desc-portal
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name:       http
+      port:       80
+      targetPort: 80
+      protocol:   TCP
+
+---
+
+# ── Ingress ───────────────────────────────────────────────────────────────────
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: desc-portal-ingress
+  namespace: desc-portal
+  annotations:
+    kubernetes.io/ingress.class:                  "nginx"
+    nginx.ingress.kubernetes.io/proxy-body-size:  "16m"
+    nginx.ingress.kubernetes.io/use-forwarded-headers: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+    - hosts:
+        - citizen.desc-mardan.gov.pk
+      secretName: desc-portal-tls
+  rules:
+    - host: citizen.desc-mardan.gov.pk
+      http:
+        paths:
+          # FIXED: Route all traffic directly to the frontend Nginx pod.
+          # The frontend pod will serve static files for / and handle the 
+          # /api/v1/ path rewriting and proxying down to the backend internally.
+          - path:     /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

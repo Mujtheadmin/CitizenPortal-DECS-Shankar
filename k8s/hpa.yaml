@@ -1,0 +1,57 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+  namespace: desc-portal
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind:       Deployment
+    name:       backend
+
+  # minReplicas: 2 ensures at least 2 pods survive a scale-in event,
+  # preserving HA even during quiet periods.
+  minReplicas: 2
+
+  # maxReplicas: 10 caps the blast radius of a traffic spike on cluster resources.
+  # At 10 × 1000m CPU limit = 10 vCPUs; size the node pool accordingly.
+  maxReplicas: 10
+
+  metrics:
+    # ── CPU trigger ──────────────────────────────────────────────────────────
+    # Scale out when AVERAGE CPU utilisation across all backend pods exceeds 50%.
+    # With a 1000m limit, 50% = 500m per pod.
+    # The /compute/ endpoint spikes a single pod to ~90%; HPA detects this
+    # within the default 15-second scrape window and adds replicas within ~30s.
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type:               Utilization
+          averageUtilization: 50
+
+  behavior:
+    # ── Scale-out: FAST ───────────────────────────────────────────────────────
+    # Double pods or add 4 at a time; evaluate every 15 seconds.
+    # Short stabilization (0 s) for immediate response to traffic spikes.
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type:          Pods
+          value:         4
+          periodSeconds: 15
+        - type:          Percent
+          value:         100
+          periodSeconds: 15
+      selectPolicy: Max
+
+    # ── Scale-in: SLOW ────────────────────────────────────────────────────────
+    # Remove at most 1 pod per 60 seconds, and wait 5 minutes before starting.
+    # Prevents thrashing and protects the SLA against brief load dips.
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type:          Pods
+          value:         1
+          periodSeconds: 60
+      selectPolicy: Min
